@@ -391,6 +391,9 @@ export function useAutocomplete<T>(
 
         // Prevent these keys from moving the text cursor in the input
         e.preventDefault();
+        // Keyboard navigation should update aria-activedescendant immediately. The 500ms
+        // delay is only meant to avoid interrupting the typed character announcement.
+        delayNextActiveDescendant.current = false;
         // Move virtual focus into the wrapped collection
         let focusCollection = new CustomEvent(FOCUS_EVENT, {
           cancelable: true,
