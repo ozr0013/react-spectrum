@@ -28,10 +28,39 @@ const modalStyles = tv({
 });
 
 export function Modal(props: ModalOverlayProps) {
+  let {
+    isDismissable,
+    isKeyboardDismissDisabled,
+    isOpen,
+    defaultOpen,
+    onOpenChange,
+    children,
+    isEntering,
+    isExiting,
+    UNSTABLE_portalContainer,
+    shouldCloseOnInteractOutside,
+    restoreFocus,
+    ...modalProps
+  } = props;
+
   return (
-    <ModalOverlay {...props} className={overlayStyles}>
+    <ModalOverlay
+      {...props}
+      isDismissable={isDismissable}
+      isKeyboardDismissDisabled={isKeyboardDismissDisabled}
+      isOpen={isOpen}
+      defaultOpen={defaultOpen}
+      onOpenChange={onOpenChange}
+      isEntering={isEntering}
+      isExiting={isExiting}
+      UNSTABLE_portalContainer={UNSTABLE_portalContainer}
+      shouldCloseOnInteractOutside={shouldCloseOnInteractOutside}
+      restoreFocus={restoreFocus}
+      className={overlayStyles}>
       <div className="sticky top-0 left-0 w-full h-(--visual-viewport-height) flex items-center justify-center box-border">
-        <RACModal {...props} className={modalStyles} />
+        <RACModal {...modalProps} className={modalStyles}>
+          {children}
+        </RACModal>
       </div>
     </ModalOverlay>
   );
