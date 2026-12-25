@@ -23,14 +23,27 @@ const REACT_ARIA_PACKAGES = [
 ];
 const LOCALE_EXTENSIONS = ['json', 'mjs', 'js', 'cjs'];
 
-const LOCALES_GLOB = `**/{${REACT_ARIA_PACKAGES.join(',')}}/**/??-??.{${LOCALE_EXTENSIONS.join(',')}}`;
-
 const localeSpecifierRegex = /[a-z]{2}-[A-Z]{2}/;
-const sourcePathRegex =
-  /[/\\](@react-stately|@react-aria|@react-spectrum|@adobe[/\\]react-spectrum|react-stately|react-aria|react-aria-components)[/\\]/;
 
-let plugin = createUnplugin(({locales}) => {
+function getPackages(packages) {
+  return packages?.length ? [...REACT_ARIA_PACKAGES, ...packages] : REACT_ARIA_PACKAGES;
+}
+
+function getLocalesGlob(packages) {
+  return `**/{${packages.join(',')}}/**/??-??.{${LOCALE_EXTENSIONS.join(',')}}`;
+}
+
+function escapePackageForRegex(pkg) {
+  return pkg.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\//g, '[/\\\\]');
+}
+
+function getSourcePathRegex(packages) {
+  return new RegExp(`[/\\\\](${packages.map(escapePackageForRegex).join('|')})[/\\\\]`);
+}
+
+let plugin = createUnplugin(({locales, packages}) => {
   locales = locales.map(l => new Intl.Locale(l));
+  let sourcePathRegex = getSourcePathRegex(getPackages(packages));
   return {
     name: 'locales-plugin',
     vite: {
@@ -67,6 +80,8 @@ plugin.turbopack = options => {
   }
 
   let configurations = hasConditions ? options : [options];
+  let packages = getPackages(configurations.flatMap(configuration => configuration.packages || []));
+  let localesGlob = getLocalesGlob(packages);
   let localeRules = configurations.map(({locales, condition}) => {
     let rule = {
       loaders: [
@@ -87,7 +102,7 @@ plugin.turbopack = options => {
 
   return {
     rules: {
-      [LOCALES_GLOB]: hasConditions ? localeRules : localeRules[0]
+      [localesGlob]: hasConditions ? localeRules : localeRules[0]
     }
   };
 };

@@ -6,6 +6,15 @@ A build plugin to optimize React Aria to only include translated strings for loc
 
 Any strings for locales other than the ones listed in the configuration as shown below will be removed from your bundle. See the [documentation](https://react-spectrum.adobe.com/react-aria/internationalization.html#supported-locales) for a full list of supported locales.
 
+By default the plugin only strips locale files from React Aria, React Spectrum, and related packages. Pass `packages` to include additional libraries that ship strings in the same one-file-per-locale layout:
+
+```js
+optimizeLocales.webpack({
+  locales: ['en-US', 'fr-FR'],
+  packages: ['@acme/design-system']
+});
+```
+
 ### webpack
 
 ```js

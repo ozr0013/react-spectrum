@@ -2,6 +2,8 @@ import {UnpluginInstance} from 'unplugin';
 
 type Options = {
   locales: readonly string[];
+  /** Additional packages whose unused locale files should be stripped. */
+  packages?: readonly string[];
 };
 
 type TurbopackCondition =

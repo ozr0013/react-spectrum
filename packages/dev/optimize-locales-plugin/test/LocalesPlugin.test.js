@@ -18,8 +18,8 @@ const LOADER = path.join(path.dirname(require.resolve('../LocalesPlugin')), 'Loc
 const LOCALES_GLOB =
   '**/{@react-stately,@react-aria,@react-spectrum,@adobe/react-spectrum,react-stately,react-aria,react-aria-components}/**/??-??.{json,mjs,js,cjs}';
 
-function createPlugin(locales = ['en-US']) {
-  return LocalesPlugin.raw({locales}, {framework: 'rollup'});
+function createPlugin(locales = ['en-US'], packages) {
+  return LocalesPlugin.raw(packages ? {locales, packages} : {locales}, {framework: 'rollup'});
 }
 
 function fakeImporter(pkgName) {
@@ -63,6 +63,12 @@ describe('@react-aria/optimize-locales-plugin', () => {
       expect(resolved).toBeUndefined();
     });
 
+    test('custom packages are ignored when the packages option is omitted', () => {
+      const plugin = createPlugin(['en-US']);
+      const resolved = resolveId(plugin, './fr-FR.json', fakeImporter('@acme/design-system'), {});
+      expect(resolved).toBeUndefined();
+    });
+
     test('specifier targets an included locale', () => {
       const plugin = createPlugin(['en-US', 'fr-FR']);
       const resolved = resolveId(plugin, './fr-FR.json', fakeImporter('@adobe/react-spectrum'), {});
@@ -88,6 +94,33 @@ describe('@react-aria/optimize-locales-plugin', () => {
         ssr: true
       });
       expect(resolved).toBeUndefined();
+    });
+  });
+
+  describe('custom packages', () => {
+    test('strips unused locales imported from a named package', () => {
+      const plugin = createPlugin(['en-US'], ['@acme/design-system']);
+      const resolved = resolveId(plugin, './fr-FR.json', fakeImporter('@acme/design-system'), {});
+      expect(resolved).toBe(EMPTY_JS);
+    });
+
+    test('keeps included locales imported from a named package', () => {
+      const plugin = createPlugin(['en-US', 'fr-FR'], ['@acme/design-system']);
+      const resolved = resolveId(plugin, './fr-FR.json', fakeImporter('@acme/design-system'), {});
+      expect(resolved).toBeNull();
+    });
+
+    test('still strips unused locales from the default React Aria packages', () => {
+      const plugin = createPlugin(['en-US'], ['@acme/design-system']);
+      const resolved = resolveId(plugin, './fr-FR.json', fakeImporter('@react-aria/button'), {});
+      expect(resolved).toBe(EMPTY_JS);
+    });
+
+    test('handles Windows-style importer paths for a named package', () => {
+      const plugin = createPlugin(['en-US'], ['@acme/design-system']);
+      const windowsImporter = 'C:\\repo\\node_modules\\@acme\\design-system\\dist\\intlStrings.mjs';
+      const resolved = resolveId(plugin, './fr-FR.json', windowsImporter, {});
+      expect(resolved).toBe(EMPTY_JS);
     });
   });
 
@@ -142,6 +175,26 @@ describe('@react-aria/optimize-locales-plugin', () => {
           as: '*.js'
         }
       ]);
+    });
+
+    test('includes custom packages in the locale glob', () => {
+      let config = LocalesPlugin.turbopack({
+        locales: ['en-US', 'fr'],
+        packages: ['@acme/design-system']
+      });
+      let glob =
+        '**/{@react-stately,@react-aria,@react-spectrum,@adobe/react-spectrum,react-stately,react-aria,react-aria-components,@acme/design-system}/**/??-??.{json,mjs,js,cjs}';
+
+      expect(Object.keys(config.rules)).toEqual([glob]);
+      expect(config.rules[glob]).toEqual({
+        loaders: [
+          {
+            loader: LOADER,
+            options: {locales: ['en-US', 'fr']}
+          }
+        ],
+        as: '*.js'
+      });
     });
 
     test('requires at least one conditional configuration', () => {
