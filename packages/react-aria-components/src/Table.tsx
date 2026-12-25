@@ -1668,6 +1668,12 @@ export const TableFooter = /*#__PURE__*/ createBranchComponent(
 
 export interface RowRenderProps extends ItemRenderProps {
   /**
+   * Whether the row or its children have focus.
+   *
+   * @selector [data-focus-within]
+   */
+  isFocusWithin: boolean;
+  /**
    * Whether the row's children have keyboard focus.
    *
    * @selector [data-focus-visible-within]
@@ -1809,7 +1815,11 @@ export const Row = /*#__PURE__*/ createBranchComponent(
     );
     let {focusProps: focusEventProps} = useFocus(props);
     let {isFocused, isFocusVisible, focusProps} = useFocusRing();
-    let {isFocusVisible: isFocusVisibleWithin, focusProps: focusWithinProps} = useFocusRing({
+    let {
+      isFocused: isFocusWithin,
+      isFocusVisible: isFocusVisibleWithin,
+      focusProps: focusWithinProps
+    } = useFocusRing({
       within: true
     });
     let {hoverProps, isHovered} = useHover({
@@ -1878,6 +1888,7 @@ export const Row = /*#__PURE__*/ createBranchComponent(
         selectionBehavior: state.selectionManager.selectionBehavior,
         isDragging,
         isDropTarget: dropIndicator?.isDropTarget,
+        isFocusWithin,
         isFocusVisibleWithin,
         id: item.key,
         hasChildItems,
@@ -1937,6 +1948,7 @@ export const Row = /*#__PURE__*/ createBranchComponent(
               ? undefined
               : state.selectionManager.selectionMode
           }
+          data-focus-within={isFocusWithin || undefined}
           data-focus-visible-within={isFocusVisibleWithin || undefined}
           data-expanded={isExpanded || undefined}
           data-has-child-items={hasChildItems || undefined}

@@ -1837,6 +1837,48 @@ describe('Table', () => {
     expect(items[1]).not.toHaveAttribute('data-focus-visible-within', 'true');
   });
 
+  it('should support data-focus-within', async () => {
+    let {getAllByRole, getByRole} = render(
+      <Table aria-label="Files">
+        <TableHeader>
+          <Column isRowHeader>Name</Column>
+          <Column>Actions</Column>
+        </TableHeader>
+        <TableBody>
+          <Row>
+            <Cell>Cat</Cell>
+            <Cell>
+              <Button>Open</Button>
+            </Cell>
+          </Row>
+        </TableBody>
+      </Table>
+    );
+    let row = getByRole('row', {name: 'Cat'});
+    expect(row).not.toHaveAttribute('data-focus-within', 'true');
+
+    await user.tab();
+    expect(document.activeElement).toBe(row);
+    expect(row).toHaveAttribute('data-focus-within', 'true');
+
+    await user.keyboard('{ArrowRight}');
+    let cell = within(row).getByRole('rowheader');
+    expect(document.activeElement).toBe(cell);
+    expect(row).toHaveAttribute('data-focus-within', 'true');
+
+    await user.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(getByRole('button', {name: 'Open'}));
+    expect(row).toHaveAttribute('data-focus-within', 'true');
+
+    await user.tab();
+    expect(row).not.toHaveAttribute('data-focus-within', 'true');
+
+    await user.click(getByRole('button', {name: 'Open'}));
+    expect(document.activeElement).toBe(getByRole('button', {name: 'Open'}));
+    expect(row).toHaveAttribute('data-focus-within', 'true');
+    expect(getAllByRole('row')[1]).toBe(row);
+  });
+
   it('should support virtualizer', async () => {
     let items = [];
     for (let i = 0; i < 50; i++) {
