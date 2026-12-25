@@ -467,6 +467,35 @@ describe('ComboBox', () => {
     expect(combobox).not.toHaveAttribute('data-invalid');
   });
 
+  it('should not submit a required ComboBox when selectedKey is null and inputValue is invalid', async () => {
+    let onSubmit = jest.fn(e => e.preventDefault());
+    let tree = render(
+      <Form data-testid="form" onSubmit={onSubmit}>
+        <ComboBox isRequired selectedKey={null} inputValue="Phoenix">
+          <Label>Favorite Animal</Label>
+          <Input />
+          <Button />
+          <FieldError />
+          <Popover>
+            <ListBox>
+              <ListBoxItem id="1">Cat</ListBoxItem>
+              <ListBoxItem id="2">Dog</ListBoxItem>
+            </ListBox>
+          </Popover>
+        </ComboBox>
+        <Button type="submit">Submit</Button>
+      </Form>
+    );
+
+    let combobox = tree.getByRole('combobox');
+    expect(combobox).toHaveValue('Phoenix');
+    expect(combobox.validity.valid).toBe(false);
+
+    await user.click(tree.getByRole('button', {name: 'Submit'}));
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(combobox).toHaveAttribute('aria-describedby');
+  });
+
   it('should close on scroll', async () => {
     let {getByRole} = render(<TestComboBox />);
 

@@ -26,7 +26,11 @@ import {
   Validation,
   ValueBase
 } from '@react-types/shared';
-import {FormValidationState, useFormValidationState} from '../form/useFormValidationState';
+import {
+  FormValidationState,
+  useFormValidationState,
+  VALID_VALIDITY_STATE
+} from '../form/useFormValidationState';
 import {getChildNodes} from '../collections/getChildNodes';
 import {ListCollection} from '../list/ListCollection';
 import {ListState, useListState} from '../list/useListState';
@@ -482,15 +486,35 @@ export function useComboBoxState<T, M extends SelectionMode = 'single'>(
     lastSelectedKeyText.current = selectedItemText;
   });
 
+  // Required ComboBox validation should treat the field as empty when no key is selected,
+  // even if the input contains unmatched text. Custom values count as filled when allowed.
+  let isEmpty =
+    selectionMode === 'multiple'
+      ? !Array.isArray(displayValue) || displayValue.length === 0
+      : selectedKey == null && (!allowsCustomValue || inputValue === '');
+  let validationValue = useMemo(
+    () => (isEmpty ? null : {inputValue, value: displayValue as any, selectedKey}),
+    [isEmpty, inputValue, selectedKey, displayValue]
+  );
+  let builtinValidation = useMemo(() => {
+    // Native `required` only checks whether the text input is empty. If unmatched text is
+    // present with no selected key, mark the field missing so form submit is blocked.
+    if (props.isRequired && isEmpty && inputValue !== '') {
+      return {
+        isInvalid: true,
+        validationErrors: ['Invalid value.'],
+        validationDetails: {
+          ...VALID_VALIDITY_STATE,
+          valueMissing: true,
+          valid: false
+        }
+      };
+    }
+  }, [props.isRequired, isEmpty, inputValue]);
   let validation = useFormValidationState({
     ...props,
-    value: useMemo(
-      () =>
-        Array.isArray(displayValue) && displayValue.length === 0
-          ? null
-          : {inputValue, value: displayValue as any, selectedKey},
-      [inputValue, selectedKey, displayValue]
-    )
+    value: validationValue,
+    builtinValidation
   });
 
   // Revert input value and close menu
