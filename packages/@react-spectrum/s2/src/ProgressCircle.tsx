@@ -172,14 +172,18 @@ export const ProgressCircle = /*#__PURE__*/ forwardRef(function ProgressCircle(
   let domRef = useDOMRef(ref);
 
   let strokeWidth = 3;
+  let sizePx = 32;
   if (size === 'S') {
     strokeWidth = 2;
+    sizePx = 16;
   } else if (size === 'L') {
     strokeWidth = 4;
+    sizePx = 64;
   }
 
   // SVG strokes are centered, so subtract half the stroke width from the radius to create an inner stroke.
-  let radius = `calc(50% - ${pxToRemDynamic(strokeWidth / 2)})`;
+  // Use a numeric length: SVG `r` attributes do not support `calc()`, which WebKit and Firefox reject.
+  let radius = pxToRemDynamic(sizePx / 2 - strokeWidth / 2);
   let isStaticColor = !!staticColor;
 
   return (
