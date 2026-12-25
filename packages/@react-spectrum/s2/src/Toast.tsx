@@ -252,6 +252,7 @@ const toastStyle = style({
     isExpanded: 'white'
   },
   display: 'flex',
+  alignItems: 'baseline',
   gap: 16,
   paddingStart: 16,
   paddingEnd: 8,
@@ -297,7 +298,7 @@ const toastBody = style({
   gridTemplateAreas: ['content content content', 'expand  .       action'],
   flexGrow: 1,
   flexWrap: 'wrap',
-  alignItems: 'center',
+  alignItems: 'baseline',
   columnGap: 24,
   rowGap: 8
 });
@@ -585,44 +586,48 @@ export function SpectrumToast(props: SpectrumToastProps): ReactNode {
           <Text slot="title">{toast.content.children}</Text>
         </ToastContent>
         {!isExpanded && visibleToasts.length > 1 && (
-          <ActionButton
-            isQuiet
-            staticColor="white"
-            styles={style({gridArea: 'expand'})}
-            // Make the chevron line up with the toast text, even though there is padding within the button.
-            UNSAFE_style={{marginInlineStart: variant === 'neutral' ? -10 : 14}}
-            UNSAFE_className={ctx && isMain ? toastCss['toast-expand'] : undefined}
-            onPress={() => {
-              // This button disappears when clicked, so move focus to the toast.
-              toastRef.current?.focus();
-              ctx?.toggleExpanded();
-            }}>
-            <Text>{stringFormatter.format('toast.showAll')}</Text>
-            {/* @ts-ignore */}
-            <Chevron UNSAFE_style={{rotate: placement === 'bottom' ? '180deg' : undefined}} />
-          </ActionButton>
+          <CenterBaseline styles={style({gridArea: 'expand'})}>
+            <ActionButton
+              isQuiet
+              staticColor="white"
+              // Make the chevron line up with the toast text, even though there is padding within the button.
+              UNSAFE_style={{marginInlineStart: variant === 'neutral' ? -10 : 14}}
+              UNSAFE_className={ctx && isMain ? toastCss['toast-expand'] : undefined}
+              onPress={() => {
+                // This button disappears when clicked, so move focus to the toast.
+                toastRef.current?.focus();
+                ctx?.toggleExpanded();
+              }}>
+              <Text>{stringFormatter.format('toast.showAll')}</Text>
+              {/* @ts-ignore */}
+              <Chevron UNSAFE_style={{rotate: placement === 'bottom' ? '180deg' : undefined}} />
+            </ActionButton>
+          </CenterBaseline>
         )}
         {toast.content.actionLabel && (
-          <Button
-            variant="secondary"
-            fillStyle="outline"
-            staticColor="white"
-            onPress={() => {
-              toast.content.onAction?.();
-              if (toast.content.shouldCloseOnAction) {
-                state.close(toast.key);
-              }
-            }}
-            UNSAFE_className={ctx && isMain ? toastCss['toast-action'] : undefined}
-            styles={style({marginStart: 'auto', gridArea: 'action'})}>
-            {toast.content.actionLabel}
-          </Button>
+          <CenterBaseline styles={style({marginStart: 'auto', gridArea: 'action'})}>
+            <Button
+              variant="secondary"
+              fillStyle="outline"
+              staticColor="white"
+              onPress={() => {
+                toast.content.onAction?.();
+                if (toast.content.shouldCloseOnAction) {
+                  state.close(toast.key);
+                }
+              }}
+              UNSAFE_className={ctx && isMain ? toastCss['toast-action'] : undefined}>
+              {toast.content.actionLabel}
+            </Button>
+          </CenterBaseline>
         )}
       </div>
-      <CloseButton
-        staticColor="white"
-        UNSAFE_className={ctx && isMain ? toastCss['toast-close'] : undefined}
-      />
+      <CenterBaseline>
+        <CloseButton
+          staticColor="white"
+          UNSAFE_className={ctx && isMain ? toastCss['toast-close'] : undefined}
+        />
+      </CenterBaseline>
     </Toast>
   );
 }

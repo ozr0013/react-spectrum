@@ -57,4 +57,36 @@ describe('Toast', () => {
     expect(toast).toHaveAttribute('data-testid', 'toast-1');
     expect(getByTestId('toast-1')).toBe(toast);
   });
+
+  it('should baseline-align multiline toast content with the dismiss button', async () => {
+    let message = 'An Update is available in the app.';
+    let {getByRole, getByText} = render(
+      <>
+        <ToastContainer />
+        <Button
+          variant="primary"
+          onPress={() => ToastQueue.neutral(message, {actionLabel: 'Update'})}>
+          Show Toast
+        </Button>
+      </>
+    );
+
+    await user.click(getByRole('button', {name: 'Show Toast'}));
+
+    let toast = getByRole('alertdialog');
+    expect(toast).toBeVisible();
+    expect(getByText(message)).toBeVisible();
+
+    // Buttons are wrapped in CenterBaseline so they align with the first line of wrapping text
+    // instead of being vertically centered against the full toast height.
+    let closeButton = getByRole('button', {name: 'Dismiss'});
+    expect(closeButton.parentElement?.tagName).toBe('DIV');
+    expect(closeButton.parentElement?.parentElement).toBe(toast);
+
+    let actionButton = getByRole('button', {name: 'Update'});
+    expect(actionButton.parentElement?.tagName).toBe('DIV');
+    expect(actionButton.parentElement?.parentElement).toBe(
+      toast.querySelector('[role="presentation"]')
+    );
+  });
 });
