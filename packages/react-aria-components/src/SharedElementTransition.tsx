@@ -103,7 +103,13 @@ export const SharedElement = forwardRef(function SharedElement(
       let animations = element.getAnimations();
 
       // Set properties to animate from.
-      let values = prevSnapshot.style.map(([property, prevValue]) => {
+      let currentStyle = window.getComputedStyle(element);
+      let values = prevSnapshot.style.flatMap(([property, prevValue]) => {
+        // When transition-property is `all`, only animate properties whose values changed.
+        if (property !== 'translate' && readStyleValue(currentStyle, property) === prevValue) {
+          return [];
+        }
+
         let value = element.style[property];
         if (property === 'translate') {
           let prevRect = prevSnapshot.rect;
@@ -114,7 +120,7 @@ export const SharedElement = forwardRef(function SharedElement(
         } else {
           element.style[property] = prevValue;
         }
-        return [property, value];
+        return [[property, value]];
       });
 
       // Cancel any new animations triggered by these properties.
@@ -166,10 +172,10 @@ export const SharedElement = forwardRef(function SharedElement(
         // On unmount, store a snapshot of the rectangle and computed style for transitioning properties.
         let style = window.getComputedStyle(element);
         if (style.transitionProperty !== 'none') {
-          let transitionProperty = style.transitionProperty.split(/\s*,\s*/);
+          let transitionProperty = getSnapshotProperties(style);
           scope[name] = {
             rect: element.getBoundingClientRect(),
-            style: transitionProperty.map(p => [p, style[p]])
+            style: transitionProperty.map(p => [p, readStyleValue(style, p)])
           };
         }
       }
@@ -201,3 +207,37 @@ export const SharedElement = forwardRef(function SharedElement(
     />
   );
 });
+
+function readStyleValue(style: CSSStyleDeclaration, property: string): string {
+  return style[property] ?? style.getPropertyValue(property);
+}
+
+function getSnapshotProperties(style: CSSStyleDeclaration): string[] {
+  let transitionProperties = style.transitionProperty.split(/\s*,\s*/).filter(Boolean);
+  if (!transitionProperties.includes('all')) {
+    return transitionProperties;
+  }
+
+  // `all` is not a real style value; snapshot the properties the transition can animate.
+  let properties = new Set<string>(['translate']);
+  for (let i = 0; i < style.length; i++) {
+    let property = style.item(i);
+    if (
+      !property ||
+      property === 'all' ||
+      property.startsWith('transition') ||
+      property.startsWith('animation')
+    ) {
+      continue;
+    }
+    properties.add(property);
+  }
+
+  for (let property of transitionProperties) {
+    if (property !== 'all') {
+      properties.add(property);
+    }
+  }
+
+  return [...properties];
+}
